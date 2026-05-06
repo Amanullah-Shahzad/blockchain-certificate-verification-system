@@ -1,0 +1,9 @@
+{
+  "short_name": "BCV",
+  "name": "Blockchain Certificate Verification",
+  "icons": [],
+  "start_url": ".",
+  "display": "standalone",
+  "theme_color": "#0f766e",
+  "background_color": "#f4f6f1"
+}
