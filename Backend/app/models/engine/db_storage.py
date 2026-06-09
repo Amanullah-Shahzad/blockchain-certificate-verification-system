@@ -10,13 +10,23 @@ from app.models.school import School
 from app.models.certificate import Certificate
 from app.models.certificate_request_verification import VerifyCertificate
 from app.models.admin import Admin
+from app.models.transcript_semester import TranscriptSemester
+from app.models.transcript_subject import TranscriptSubject
 from os import getenv
 import sqlalchemy
 from sqlalchemy import create_engine, inspect
 from sqlalchemy.orm import scoped_session, sessionmaker
 import datetime
 
-classes = {"User": User, "School": School, "Certificate": Certificate, "VerifyCertificate":VerifyCertificate, "Admin":Admin}
+classes = {
+    "User": User,
+    "School": School,
+    "Certificate": Certificate,
+    "VerifyCertificate": VerifyCertificate,
+    "Admin": Admin,
+    "TranscriptSemester": TranscriptSemester,
+    "TranscriptSubject": TranscriptSubject,
+}
 
 
 class DBstorage:
@@ -108,6 +118,7 @@ class DBstorage:
                 "transaction_hash": "ALTER TABLE certificates ADD COLUMN transaction_hash VARCHAR(255) NULL",
                 "certificate_pdf_path": "ALTER TABLE certificates ADD COLUMN certificate_pdf_path VARCHAR(255) NULL",
                 "student_photo_path": "ALTER TABLE certificates ADD COLUMN student_photo_path VARCHAR(255) NULL",
+                "transcript_pdf_path": "ALTER TABLE certificates ADD COLUMN transcript_pdf_path VARCHAR(255) NULL",
                 "qr_code_path": "ALTER TABLE certificates ADD COLUMN qr_code_path VARCHAR(255) NULL",
                 "certificate_status": (
                     "ALTER TABLE certificates ADD COLUMN certificate_status "

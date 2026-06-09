@@ -75,8 +75,8 @@ select {
 
 .platform-shell--verifier-page {
   max-width: 1240px;
-  padding-top: 24px;
-  padding-bottom: 32px;
+  padding-top: 16px;
+  padding-bottom: 20px;
 }
 
 .hero {
@@ -501,9 +501,120 @@ select {
   transform: translateY(-1px);
 }
 
+.table-copy-button--danger {
+  color: #b91c1c;
+}
+
+.table-copy-button--danger:hover {
+  background: rgba(239, 68, 68, 0.08);
+}
+
 .table-empty-value {
   color: var(--platform-muted);
   font-weight: 600;
+}
+
+.transcript-editor {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 18px;
+  padding: 18px;
+  border-radius: var(--platform-radius-lg);
+  background: rgba(16, 34, 23, 0.03);
+  border: 1px solid rgba(16, 34, 23, 0.06);
+}
+
+.transcript-editor__header,
+.transcript-editor__actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 14px;
+}
+
+.transcript-editor__header h3 {
+  margin: 0 0 6px;
+  font-size: 1rem;
+}
+
+.transcript-editor__header p {
+  margin: 0;
+  color: var(--platform-muted);
+  font-size: 0.9rem;
+}
+
+.transcript-editor__semester-picker {
+  display: grid;
+  gap: 8px;
+  min-width: 220px;
+  font-weight: 600;
+}
+
+.transcript-progress {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.transcript-progress__pill {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid rgba(16, 34, 23, 0.1);
+  border-radius: 14px;
+  background: #fff;
+  cursor: pointer;
+  color: var(--platform-ink);
+  text-align: left;
+}
+
+.transcript-progress__pill span {
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.transcript-progress__pill strong {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(16, 34, 23, 0.06);
+  font-size: 0.8rem;
+}
+
+.transcript-progress__pill.is-active {
+  border-color: rgba(15, 118, 110, 0.28);
+  background: rgba(15, 118, 110, 0.08);
+}
+
+.transcript-progress__pill.is-complete {
+  border-color: rgba(22, 163, 74, 0.24);
+}
+
+.transcript-progress__pill.is-complete strong {
+  background: rgba(22, 163, 74, 0.14);
+  color: #166534;
+}
+
+.transcript-table {
+  min-width: 920px;
+}
+
+.transcript-table tbody tr {
+  cursor: default;
+}
+
+.transcript-table input {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(16, 34, 23, 0.12);
+  background: rgba(255, 255, 255, 0.96);
 }
 
 .qr-table-link {
@@ -554,24 +665,112 @@ select {
   margin-top: 18px;
 }
 
+.verifier-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 18px;
+}
+
+.verifier-methods-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  align-items: stretch;
+}
+
 .verifier-method {
   display: grid;
-  gap: 12px;
-  padding: 18px;
-  border-radius: var(--platform-radius-lg);
-  background: rgba(16, 34, 23, 0.04);
+  align-content: start;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 18px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(247, 251, 250, 0.92) 100%);
+  border: 1px solid rgba(15, 118, 110, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  min-height: 100%;
+}
+
+.verifier-method__step {
+  display: inline-flex;
+  width: fit-content;
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: rgba(15, 118, 110, 0.09);
+  color: var(--platform-accent-dark);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .verifier-method h3 {
   margin: 0;
-  font-size: 0.95rem;
+  font-size: 0.9rem;
+  line-height: 1.28;
 }
 
 .qr-reader-shell {
-  min-height: 240px;
+  display: grid;
+  place-items: center;
+  min-height: 150px;
   border-radius: var(--platform-radius-lg);
   overflow: hidden;
-  background: rgba(16, 34, 23, 0.05);
+  background: linear-gradient(180deg, rgba(16, 34, 23, 0.04) 0%, rgba(16, 34, 23, 0.07) 100%);
+  border: 1px dashed rgba(16, 34, 23, 0.12);
+  position: relative;
+}
+
+.qr-reader-shell__viewport {
+  width: 100%;
+  min-height: 132px;
+}
+
+.verifier-placeholder {
+  display: grid;
+  gap: 6px;
+  padding: 14px;
+  text-align: center;
+  color: var(--platform-muted);
+}
+
+.verifier-placeholder strong {
+  color: var(--platform-ink);
+  font-size: 0.84rem;
+}
+
+.verifier-placeholder--compact {
+  min-height: 84px;
+  align-content: center;
+  border-radius: 14px;
+  background: rgba(16, 34, 23, 0.035);
+  border: 1px solid rgba(16, 34, 23, 0.06);
+}
+
+.verifier-upload-field {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+
+.verifier-upload-field input {
+  display: none;
+}
+
+.verifier-upload-field small {
+  color: var(--platform-muted);
+  font-size: 0.76rem;
+}
+
+.verifier-manual {
+  display: grid;
+  gap: 8px;
+  min-height: 100%;
+  align-content: start;
+}
+
+.verifier-method__footer {
+  margin-top: auto;
 }
 
 .upload-field input {
@@ -580,49 +779,48 @@ select {
 }
 
 .verifier-button {
-  margin-top: 16px;
   width: 100%;
+}
+
+.verifier-feedback {
+  margin-top: 10px;
 }
 
 .verification-result {
   display: grid;
-  gap: 16px;
+  gap: 12px;
 }
 
 .dashboard-grid--verifier-compact {
-  gap: 18px;
-}
-
-.dashboard-grid--verifier-compact .verifier-stack {
-  gap: 10px;
+  gap: 14px;
 }
 
 .dashboard-grid--verifier-compact .verifier-method {
-  gap: 10px;
-  padding: 14px;
+  gap: 8px;
+  padding: 12px;
 }
 
 .dashboard-grid--verifier-compact .download-actions {
   grid-template-columns: 1fr;
-  gap: 10px;
-  margin-top: 12px;
+  gap: 8px;
+  margin-top: 8px;
 }
 
 .dashboard-grid--verifier-compact .platform-form input,
 .dashboard-grid--verifier-compact input[type="text"],
 .dashboard-grid--verifier-compact .upload-field input {
-  padding: 11px 13px;
-  font-size: 0.9rem;
+  padding: 9px 11px;
+  font-size: 0.84rem;
 }
 
 .dashboard-grid--verifier-compact .platform-button {
-  padding: 11px 16px;
-  font-size: 0.9rem;
+  padding: 9px 13px;
+  font-size: 0.84rem;
 }
 
 .dashboard-grid--verifier-compact .platform-alert {
-  padding: 10px 12px;
-  font-size: 0.88rem;
+  padding: 8px 10px;
+  font-size: 0.8rem;
 }
 
 .dashboard-grid--verifier-compact .status-pill {
@@ -630,7 +828,7 @@ select {
 }
 
 .dashboard-grid--verifier-compact .verification-result {
-  gap: 12px;
+  gap: 10px;
 }
 
 .dashboard-grid--verifier-compact .info-grid {
@@ -638,16 +836,47 @@ select {
 }
 
 .dashboard-grid--verifier-compact .info-grid strong {
-  font-size: 0.92rem;
+  font-size: 0.88rem;
 }
 
 .dashboard-grid--verifier-compact .qr-reader-shell {
-  min-height: 170px;
+  min-height: 150px;
+}
+
+.dashboard-grid--verifier-compact .qr-reader-shell__viewport {
+  min-height: 130px;
 }
 
 .dashboard-grid--verifier-compact .verifier-empty {
-  font-size: 0.9rem;
-  line-height: 1.55;
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
+.platform-shell--verifier-page .dashboard-header--compact {
+  margin-bottom: 14px;
+}
+
+.platform-shell--verifier-page .dashboard-header--compact h1 {
+  margin: 10px 0 6px;
+  font-size: clamp(1.35rem, 2vw, 1.8rem);
+}
+
+.platform-shell--verifier-page .dashboard-header--compact p {
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+
+.platform-shell--verifier-page .dashboard-panel--compact .dashboard-panel__header {
+  margin-bottom: 12px;
+}
+
+.platform-shell--verifier-page .dashboard-panel--compact .dashboard-panel__header h2 {
+  font-size: 1rem;
+}
+
+.platform-shell--verifier-page .dashboard-panel--compact .dashboard-panel__header p {
+  font-size: 0.84rem;
+  line-height: 1.4;
 }
 
 .platform-modal-backdrop {
@@ -744,6 +973,15 @@ select {
   .platform-table {
     min-width: 900px;
   }
+
+  .transcript-progress {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .verifier-layout,
+  .verifier-methods-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 900px) {
@@ -785,6 +1023,12 @@ select {
     grid-template-columns: 1fr;
   }
 
+  .transcript-editor__header,
+  .transcript-editor__actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
   .qr-preview {
     width: 72px;
     height: 72px;
@@ -804,6 +1048,10 @@ select {
   .dashboard-header,
   .dashboard-toolbar {
     flex-direction: column;
+  }
+
+  .transcript-progress {
+    grid-template-columns: 1fr;
   }
 
   .dashboard-header__actions {

@@ -93,24 +93,16 @@ export default function StudentDashboard() {
               <span className={`status-pill status-pill--${studentStatus}`}>
                 {studentStatus.replace("_", " ")}
               </span>
-              <div className="info-grid">
-                <div>
-                  <span>Certificate hash</span>
-                  <strong>{certificate?.certificate_hash || "Not issued"}</strong>
-                </div>
-                <div>
-                  <span>Transaction hash</span>
-                  <strong>{certificate?.transaction_hash || "Not available"}</strong>
-                </div>
-                <div>
-                  <span>Grade</span>
-                  <strong>{certificate?.grade || "Not available"}</strong>
-                </div>
-                <div>
-                  <span>Percentage</span>
-                  <strong>{certificate?.percentage || "Not available"}</strong>
-                </div>
-              </div>
+	              <div className="info-grid">
+	                <div>
+	                  <span>Certificate hash</span>
+	                  <strong>{certificate?.certificate_hash || "Not issued"}</strong>
+	                </div>
+	                <div>
+	                  <span>Transaction hash</span>
+	                  <strong>{certificate?.transaction_hash || "Not available"}</strong>
+	                </div>
+	              </div>
             </div>
 
             {certificate && (
@@ -139,6 +131,16 @@ export default function StudentDashboard() {
                 >
                   Download QR Code
                 </a>
+                {certificate.transcript_pdf_url && (
+                  <a
+                    className="platform-button platform-button--secondary"
+                    href={certificate.transcript_pdf_url}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Download Official Transcript
+                  </a>
+                )}
               </div>
             )}
           </article>

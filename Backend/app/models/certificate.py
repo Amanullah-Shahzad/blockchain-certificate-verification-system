@@ -26,6 +26,7 @@ class Certificate(BaseModel, Base):
     transaction_hash = Column(String(255), nullable=True)
     certificate_pdf_path = Column(String(255), nullable=True)
     student_photo_path = Column(String(255), nullable=True)
+    transcript_pdf_path = Column(String(255), nullable=True)
     qr_code_path = Column(String(255), nullable=True)
     certificate_status = Column(String(50), nullable=False, default="issued")
     grade = Column(String(50), nullable=True)
@@ -38,6 +39,12 @@ class Certificate(BaseModel, Base):
         backref="certificates",
         lazy='dynamic',
         cascade="all, delete, delete-orphan")
+    transcript_semesters = relationship(
+        "TranscriptSemester",
+        backref="certificate",
+        lazy="dynamic",
+        cascade="all, delete, delete-orphan",
+    )
 
 
     def __init__(self, *args, **kwargs):

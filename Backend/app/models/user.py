@@ -43,6 +43,12 @@ class User(BaseModel, Base):
         backref="user",
         lazy='dynamic',
         cascade="all, delete, delete-orphan")
+    transcript_semesters = relationship(
+        "TranscriptSemester",
+        backref="student",
+        lazy="dynamic",
+        cascade="all, delete, delete-orphan",
+    )
 
     def __init__(self, *args, **kwargs):
         """

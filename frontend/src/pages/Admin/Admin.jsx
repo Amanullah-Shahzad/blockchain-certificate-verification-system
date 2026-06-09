@@ -1,8 +1,19 @@
-import { useContext, useEffect, useMemo, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
 import api from "../../api/api";
 import { AuthContext } from "../../CustomHooks/Context/AuthProvider";
+
+const semesterOptions = [
+  { value: "1", label: "First Semester" },
+  { value: "2", label: "Second Semester" },
+  { value: "3", label: "Third Semester" },
+  { value: "4", label: "Fourth Semester" },
+  { value: "5", label: "Fifth Semester" },
+  { value: "6", label: "Sixth Semester" },
+  { value: "7", label: "Seventh Semester" },
+  { value: "8", label: "Eighth Semester" },
+];
 
 const emptyStudentForm = {
   full_name: "",
@@ -16,12 +27,27 @@ const emptyStudentForm = {
 };
 
 const emptyIssueForm = {
-  percentage: "",
-  grade: "",
   issue_date: "",
   certificate_pdf: null,
   student_photo: null,
 };
+
+function createEmptySubjectRow() {
+  return {
+    subject_code: "",
+    subject_name: "",
+    credits: "",
+    max_marks: "100",
+    marks_obtained: "",
+  };
+}
+
+function buildEmptyTranscriptForm() {
+  return semesterOptions.reduce((current, semester) => {
+    current[semester.value] = [];
+    return current;
+  }, {});
+}
 
 function extractErrorMessage(error, fallbackMessage) {
   const responseData = error?.response?.data;
@@ -59,6 +85,8 @@ export default function AdminDashboard() {
   const [activeSection, setActiveSection] = useState("create");
   const [studentForm, setStudentForm] = useState(emptyStudentForm);
   const [issueForm, setIssueForm] = useState(emptyIssueForm);
+  const [transcriptForm, setTranscriptForm] = useState(buildEmptyTranscriptForm);
+  const [activeTranscriptSemester, setActiveTranscriptSemester] = useState("1");
   const [selectedStudentId, setSelectedStudentId] = useState("");
   const [searchValue, setSearchValue] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -66,19 +94,19 @@ export default function AdminDashboard() {
   const [isSavingStudent, setIsSavingStudent] = useState(false);
   const [isIssuingCertificate, setIsIssuingCertificate] = useState(false);
 
-  const loadStudents = async () => {
+  const loadStudents = useCallback(async () => {
     const response = await api.get("/admin/students");
     setStudents(response.data);
     if (!selectedStudentId && response.data.length > 0) {
       setSelectedStudentId(response.data[0].id);
     }
-  };
+  }, [selectedStudentId]);
 
   useEffect(() => {
     loadStudents().catch(() => {
       setPageMessage("Unable to load students from the backend.");
     });
-  }, []);
+  }, [loadStudents]);
 
   const visibleStudents = useMemo(() => {
     return students.filter((student) => {
@@ -109,6 +137,7 @@ export default function AdminDashboard() {
   }, [searchValue, statusFilter, students]);
 
   const selectedStudent = students.find((student) => student.id === selectedStudentId);
+  const activeTranscriptRows = transcriptForm[activeTranscriptSemester] || [];
 
   const handleStudentFieldChange = ({ target }) => {
     const fieldNameMap = {
@@ -130,6 +159,43 @@ export default function AdminDashboard() {
       [target.name]: value,
     }));
   };
+
+  const handleTranscriptFieldChange = (semesterValue, rowIndex, fieldName, value) => {
+    setTranscriptForm((current) => ({
+      ...current,
+      [semesterValue]: current[semesterValue].map((row, index) =>
+        index === rowIndex ? { ...row, [fieldName]: value } : row
+      ),
+    }));
+  };
+
+  const handleAddTranscriptRow = () => {
+    setTranscriptForm((current) => ({
+      ...current,
+      [activeTranscriptSemester]: [
+        ...(current[activeTranscriptSemester] || []),
+        createEmptySubjectRow(),
+      ],
+    }));
+  };
+
+  const handleRemoveTranscriptRow = (semesterValue, rowIndex) => {
+    setTranscriptForm((current) => ({
+      ...current,
+      [semesterValue]: current[semesterValue].filter((_, index) => index !== rowIndex),
+    }));
+  };
+
+  const isTranscriptRowComplete = (row) =>
+    row.subject_name.trim() &&
+    row.credits !== "" &&
+    row.max_marks !== "" &&
+    row.marks_obtained !== "";
+
+  const incompleteSemesters = semesterOptions.filter(({ value }) => {
+    const rows = transcriptForm[value] || [];
+    return rows.length === 0 || rows.some((row) => !isTranscriptRowComplete(row));
+  });
 
   const handleLogout = () => {
     setToken(null);
@@ -178,6 +244,15 @@ export default function AdminDashboard() {
       return;
     }
 
+    if (incompleteSemesters.length > 0) {
+      setPageMessage(
+        `Complete transcript data for all 8 semesters before issuing. Pending: ${incompleteSemesters
+          .map((semester) => semester.label)
+          .join(", ")}.`
+      );
+      return;
+    }
+
     if (typeof window.ethereum === "undefined") {
       setPageMessage("MetaMask is required to register the certificate on-chain.");
       return;
@@ -192,11 +267,24 @@ export default function AdminDashboard() {
 
       const formData = new FormData();
       formData.append("account", accounts[0]);
-      formData.append("percentage", issueForm.percentage);
-      formData.append("grade", issueForm.grade);
       formData.append("issue_date", issueForm.issue_date);
       formData.append("certificate_pdf", issueForm.certificate_pdf);
       formData.append("student_photo", issueForm.student_photo);
+      formData.append(
+        "transcript_payload",
+        JSON.stringify({
+          semesters: semesterOptions.map((semester) => ({
+            semester_number: Number(semester.value),
+            subjects: (transcriptForm[semester.value] || []).map((row) => ({
+              subject_code: row.subject_code.trim(),
+              subject_name: row.subject_name.trim(),
+              credits: row.credits,
+              max_marks: row.max_marks,
+              marks_obtained: row.marks_obtained,
+            })),
+          })),
+        })
+      );
 
       await api.post(
         `/admin/students/${selectedStudentId}/issue-certificate`,
@@ -210,6 +298,8 @@ export default function AdminDashboard() {
 
       await loadStudents();
       setIssueForm(emptyIssueForm);
+      setTranscriptForm(buildEmptyTranscriptForm());
+      setActiveTranscriptSemester("1");
       setActiveSection("view");
       setPageMessage("Certificate issued, hash registered, and QR code generated.");
     } catch (error) {
@@ -396,42 +486,205 @@ export default function AdminDashboard() {
               </select>
             </label>
 
-            {selectedStudent && (
-              <div className="student-brief">
+	            {selectedStudent && (
+	              <div className="student-brief">
                 <strong>{selectedStudent.full_name}</strong>
                 <span>{selectedStudent.university_name}</span>
                 <span>
                   {selectedStudent.department} / {selectedStudent.program_degree}
                 </span>
-              </div>
-            )}
+	              </div>
+	            )}
 
-            <div className="platform-form platform-form--two-column">
-              <label>
-                Percentage
-                <input
-                  type="text"
-                  name="percentage"
-                  value={issueForm.percentage}
-                  onChange={handleIssueFieldChange}
-                  placeholder="e.g. 87%"
-                  required
-                />
-              </label>
-              <label>
-                Grade
-                <input
-                  type="text"
-                  name="grade"
-                  value={issueForm.grade}
-                  onChange={handleIssueFieldChange}
-                  placeholder="e.g. A"
-                  required
-                />
-              </label>
-              <label>
-                Issue date
-                <input
+	            <section className="transcript-editor">
+	              <div className="transcript-editor__header">
+	                <div>
+	                  <h3>Official Transcript Data</h3>
+	                  <p>
+	                    Enter subject-wise marks for all eight semesters before issuing the certificate.
+	                  </p>
+	                </div>
+	                <label className="transcript-editor__semester-picker">
+	                  Semester
+	                  <select
+	                    value={activeTranscriptSemester}
+	                    onChange={(event) => setActiveTranscriptSemester(event.target.value)}
+	                  >
+	                    {semesterOptions.map((semester) => (
+	                      <option key={semester.value} value={semester.value}>
+	                        {semester.label}
+	                      </option>
+	                    ))}
+	                  </select>
+	                </label>
+	              </div>
+
+	              <div className="transcript-progress">
+	                {semesterOptions.map((semester) => {
+	                  const rows = transcriptForm[semester.value] || [];
+	                  const complete = rows.length > 0 && rows.every(isTranscriptRowComplete);
+	                  return (
+	                    <button
+	                      key={semester.value}
+	                      type="button"
+	                      className={`transcript-progress__pill ${
+	                        activeTranscriptSemester === semester.value ? "is-active" : ""
+	                      } ${complete ? "is-complete" : ""}`}
+	                      onClick={() => setActiveTranscriptSemester(semester.value)}
+	                    >
+	                      <span>{semester.label}</span>
+	                      <strong>{rows.length}</strong>
+	                    </button>
+	                  );
+	                })}
+	              </div>
+
+	              <div className="transcript-editor__actions">
+	                <button
+	                  className="platform-button platform-button--secondary"
+	                  type="button"
+	                  onClick={handleAddTranscriptRow}
+	                >
+	                  Add Subject Row
+	                </button>
+	              </div>
+
+	              <div className="table-shell">
+	                <table className="platform-table transcript-table">
+	                  <thead>
+	                    <tr>
+	                      <th>Subject Code</th>
+	                      <th>Subject Name</th>
+	                      <th>Credits</th>
+	                      <th>Max Marks</th>
+	                      <th>Marks Obtained</th>
+	                      <th>Action</th>
+	                    </tr>
+	                  </thead>
+	                  <tbody>
+	                    {activeTranscriptRows.length === 0 ? (
+	                      <tr>
+	                        <td colSpan="6">
+	                          <span className="table-empty-value">
+	                            No subjects added yet for{" "}
+	                            {semesterOptions.find(
+	                              (semester) => semester.value === activeTranscriptSemester
+	                            )?.label}
+	                            .
+	                          </span>
+	                        </td>
+	                      </tr>
+	                    ) : (
+	                      activeTranscriptRows.map((row, rowIndex) => (
+	                        <tr key={`${activeTranscriptSemester}-${rowIndex}`}>
+	                          <td>
+	                            <input
+	                              type="text"
+	                              value={row.subject_code}
+	                              onChange={(event) =>
+	                                handleTranscriptFieldChange(
+	                                  activeTranscriptSemester,
+	                                  rowIndex,
+	                                  "subject_code",
+	                                  event.target.value
+	                                )
+	                              }
+	                              placeholder="CS-101"
+	                            />
+	                          </td>
+	                          <td>
+	                            <input
+	                              type="text"
+	                              value={row.subject_name}
+	                              onChange={(event) =>
+	                                handleTranscriptFieldChange(
+	                                  activeTranscriptSemester,
+	                                  rowIndex,
+	                                  "subject_name",
+	                                  event.target.value
+	                                )
+	                              }
+	                              placeholder="Subject name"
+	                              required
+	                            />
+	                          </td>
+	                          <td>
+	                            <input
+	                              type="number"
+	                              min="0"
+	                              step="0.5"
+	                              value={row.credits}
+	                              onChange={(event) =>
+	                                handleTranscriptFieldChange(
+	                                  activeTranscriptSemester,
+	                                  rowIndex,
+	                                  "credits",
+	                                  event.target.value
+	                                )
+	                              }
+	                              placeholder="3"
+	                              required
+	                            />
+	                          </td>
+	                          <td>
+	                            <input
+	                              type="number"
+	                              min="1"
+	                              step="0.5"
+	                              value={row.max_marks}
+	                              onChange={(event) =>
+	                                handleTranscriptFieldChange(
+	                                  activeTranscriptSemester,
+	                                  rowIndex,
+	                                  "max_marks",
+	                                  event.target.value
+	                                )
+	                              }
+	                              placeholder="100"
+	                              required
+	                            />
+	                          </td>
+	                          <td>
+	                            <input
+	                              type="number"
+	                              min="0"
+	                              step="0.5"
+	                              value={row.marks_obtained}
+	                              onChange={(event) =>
+	                                handleTranscriptFieldChange(
+	                                  activeTranscriptSemester,
+	                                  rowIndex,
+	                                  "marks_obtained",
+	                                  event.target.value
+	                                )
+	                              }
+	                              placeholder="78"
+	                              required
+	                            />
+	                          </td>
+	                          <td>
+	                            <button
+	                              className="table-copy-button table-copy-button--danger"
+	                              type="button"
+	                              onClick={() =>
+	                                handleRemoveTranscriptRow(activeTranscriptSemester, rowIndex)
+	                              }
+	                            >
+	                              Remove
+	                            </button>
+	                          </td>
+	                        </tr>
+	                      ))
+	                    )}
+	                  </tbody>
+	                </table>
+	              </div>
+	            </section>
+
+	            <div className="platform-form platform-form--two-column">
+	              <label>
+	                Issue date
+	                <input
                   type="date"
                   name="issue_date"
                   value={issueForm.issue_date}

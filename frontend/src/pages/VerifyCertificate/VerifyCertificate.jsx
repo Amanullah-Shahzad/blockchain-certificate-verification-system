@@ -47,6 +47,7 @@ export default function VerifyCertificate() {
   const [isVerifying, setIsVerifying] = useState(false);
   const [cameraActive, setCameraActive] = useState(false);
   const [isDocumentsOpen, setIsDocumentsOpen] = useState(false);
+  const [uploadedFileName, setUploadedFileName] = useState("");
   const scannerRef = useRef(null);
   const readerId = "qr-reader";
   const certificate = result?.certificate;
@@ -55,7 +56,7 @@ export default function VerifyCertificate() {
     certificate &&
     (
       certificate.certificate_pdf_url ||
-      certificate.student_photo_url
+      certificate.transcript_pdf_url
     );
 
   useEffect(() => {
@@ -78,6 +79,34 @@ export default function VerifyCertificate() {
     return scannerRef.current;
   };
 
+  const verifyCertificateHash = async (rawValue, successMessage) => {
+    const certificateHash = extractHashFromValue(rawValue);
+    if (!certificateHash) {
+      setScanMessage("Enter a certificate hash or scan/upload a QR code first.");
+      return;
+    }
+
+    setVerificationValue(certificateHash);
+    setIsVerifying(true);
+    setResult(null);
+    setIsDocumentsOpen(false);
+    setScanMessage(successMessage || "");
+
+    try {
+      const response = await api.get(`/public/verify/${certificateHash}`);
+      setResult(response.data);
+    } catch (error) {
+      setResult(
+        error.response?.data || {
+          status: "invalid",
+          message: "Verification request failed.",
+        }
+      );
+    } finally {
+      setIsVerifying(false);
+    }
+  };
+
   const stopCamera = async () => {
     if (scannerRef.current?.isScanning) {
       await scannerRef.current.stop();
@@ -95,9 +124,12 @@ export default function VerifyCertificate() {
         { facingMode: "environment" },
         { fps: 10, qrbox: { width: 220, height: 220 } },
         async (decodedText) => {
-          setVerificationValue(extractHashFromValue(decodedText));
-          setScanMessage("QR code captured from the camera.");
+          const extractedHash = extractHashFromValue(decodedText);
           await stopCamera();
+          await verifyCertificateHash(
+            extractedHash,
+            "QR code captured from the camera. Verifying now."
+          );
         }
       );
       setCameraActive(true);
@@ -111,6 +143,7 @@ export default function VerifyCertificate() {
     if (!file) {
       return;
     }
+    setUploadedFileName(file.name);
 
     setScanMessage("");
     setResult(null);
@@ -122,38 +155,17 @@ export default function VerifyCertificate() {
 
       const scanner = await ensureScanner();
       const decodedText = await scanner.scanFile(file, true);
-      setVerificationValue(extractHashFromValue(decodedText));
-      setScanMessage("QR code extracted from the uploaded image.");
+      await verifyCertificateHash(
+        extractHashFromValue(decodedText),
+        "QR code extracted from the uploaded image. Verifying now."
+      );
     } catch (error) {
       setScanMessage("Could not decode a QR code from that image.");
     }
   };
 
   const handleVerify = async () => {
-    const certificateHash = extractHashFromValue(verificationValue);
-    if (!certificateHash) {
-      setScanMessage("Enter a certificate hash or scan/upload a QR code first.");
-      return;
-    }
-
-    setIsVerifying(true);
-    setResult(null);
-    setScanMessage("");
-    setIsDocumentsOpen(false);
-
-    try {
-      const response = await api.get(`/public/verify/${certificateHash}`);
-      setResult(response.data);
-    } catch (error) {
-      setResult(
-        error.response?.data || {
-          status: "invalid",
-          message: "Verification request failed.",
-        }
-      );
-    } finally {
-      setIsVerifying(false);
-    }
+    await verifyCertificateHash(verificationValue, "");
   };
 
   return (
@@ -173,18 +185,26 @@ export default function VerifyCertificate() {
           </Link>
         </header>
 
-        <section className="dashboard-grid dashboard-grid--verifier dashboard-grid--verifier-compact">
-          <article className="dashboard-panel dashboard-panel--compact">
+        <section className="verifier-layout">
+          <article className="dashboard-panel dashboard-panel--compact dashboard-panel--full">
             <div className="dashboard-panel__header">
               <h2>Verification Methods</h2>
-              <p>Choose one input method, then use the main verify button.</p>
+              <p>Camera and upload verify automatically. Manual hash uses the button.</p>
             </div>
 
-            <div className="verifier-stack">
+            <div className="verifier-methods-grid">
               <div className="verifier-method">
-                <h3>1. Scan QR code using camera</h3>
-                <div id={readerId} className="qr-reader-shell" />
-                <div className="download-actions">
+                <span className="verifier-method__step">1. Live Camera Scan</span>
+                <h3>Scan a printed or on-screen QR code</h3>
+                <div className="qr-reader-shell">
+                  {!cameraActive && (
+                    <div className="verifier-placeholder">
+                      <strong>Camera ready</strong>
+                    </div>
+                  )}
+                  <div id={readerId} className="qr-reader-shell__viewport" />
+                </div>
+                <div className="verifier-method__footer">
                   {!cameraActive ? (
                     <button className="platform-button" type="button" onClick={startCamera}>
                       Start Camera Scan
@@ -202,35 +222,46 @@ export default function VerifyCertificate() {
               </div>
 
               <div className="verifier-method">
-                <h3>2. Upload QR code image</h3>
-                <label className="upload-field">
+                <span className="verifier-method__step">2. Upload QR Image</span>
+                <h3>Use a saved screenshot or QR image</h3>
+                <label className="upload-field verifier-upload-field" htmlFor="verifier-qr-upload">
                   <input
+                    id="verifier-qr-upload"
                     type="file"
                     accept="image/png,image/jpeg,image/webp"
                     onChange={handleQrUpload}
                   />
+                  <span className="platform-button platform-button--secondary">
+                    Choose QR Image
+                  </span>
+                  <small>{uploadedFileName || "PNG, JPG, or WEBP accepted"}</small>
                 </label>
+                <div className="verifier-placeholder verifier-placeholder--compact">
+                  <strong>Auto verify</strong>
+                </div>
               </div>
 
               <div className="verifier-method">
-                <h3>3. Enter certificate hash manually</h3>
-                <input
-                  type="text"
-                  value={verificationValue}
-                  onChange={(event) => setVerificationValue(event.target.value)}
-                  placeholder="Paste certificate hash or verifier URL"
-                />
+                <span className="verifier-method__step">3. Manual Hash Entry</span>
+                <h3>Verify by certificate hash or verifier URL</h3>
+                <div className="verifier-manual">
+                  <input
+                    type="text"
+                    value={verificationValue}
+                    onChange={(event) => setVerificationValue(event.target.value)}
+                    placeholder="Paste certificate hash or verifier URL"
+                  />
+                  <button className="platform-button verifier-button" type="button" onClick={handleVerify}>
+                    {isVerifying ? "Verifying..." : "Verify Certificate"}
+                  </button>
+                </div>
               </div>
             </div>
 
-            {scanMessage && <p className="platform-alert">{scanMessage}</p>}
-
-            <button className="platform-button verifier-button" type="button" onClick={handleVerify}>
-              {isVerifying ? "Verifying..." : "Verify Certificate"}
-            </button>
+            {scanMessage && <p className="platform-alert verifier-feedback">{scanMessage}</p>}
           </article>
 
-          <article className="dashboard-panel dashboard-panel--compact">
+          <article className="dashboard-panel dashboard-panel--compact dashboard-panel--full">
             <div className="dashboard-panel__header">
               <h2>Verification Result</h2>
               <p>Results show the current public state of the certificate.</p>
@@ -238,8 +269,7 @@ export default function VerifyCertificate() {
 
             {!result && (
               <p className="verifier-empty">
-                No verification result yet. Scan, upload, or enter a hash and
-                click Verify Certificate.
+                No verification result yet. Scan a QR code, upload a QR image, or enter a hash manually.
               </p>
             )}
 
@@ -279,12 +309,6 @@ export default function VerifyCertificate() {
                     <div>
                       <span>Transaction hash</span>
                       <strong>{certificate.transaction_hash}</strong>
-                    </div>
-                    <div>
-                      <span>Grade / percentage</span>
-                      <strong>
-                        {certificate.grade} / {certificate.percentage}
-                      </strong>
                     </div>
                   </div>
                 )}
@@ -347,17 +371,17 @@ export default function VerifyCertificate() {
                 <span className="platform-file-missing">Certificate PDF is not available.</span>
               )}
 
-              {certificate.student_photo_url ? (
+              {certificate.transcript_pdf_url ? (
                 <a
                   className="platform-button platform-button--secondary"
-                  href={certificate.student_photo_url}
+                  href={certificate.transcript_pdf_url}
                   target="_blank"
                   rel="noreferrer"
                 >
-                  Download Student Photo
+                  Download Official Transcript
                 </a>
               ) : (
-                <span className="platform-file-missing">Student photo is not available.</span>
+                <span className="platform-file-missing">Official transcript is not available.</span>
               )}
             </div>
           </div>
